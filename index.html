@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的视频作品集</title>
+    <style>
+        /* ========== 基础重置 & 变量 ========== */
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a2e;
+            --bg-card-hover: #22223a;
+            --accent: #e94560;
+            --accent-glow: rgba(233, 69, 96, 0.3);
+            --text-primary: #eee;
+            --text-secondary: #999;
+            --radius: 12px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                         "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ========== 背景动画 ========== */
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-animation .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .bg-animation .orb:nth-child(1) {
+            width: 500px; height: 500px;
+            background: var(--accent);
+            top: -10%; left: -5%;
+            animation-delay: 0s;
+        }
+
+        .bg-animation .orb:nth-child(2) {
+            width: 400px; height: 400px;
+            background: #533483;
+            bottom: -10%; right: -5%;
+            animation-delay: -7s;
+        }
+
+        .bg-animation .orb:nth-child(3) {
+            width: 300px; height: 300px;
+            background: #0f3460;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -14s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25%      { transform: translate(60px, -40px) scale(1.1); }
+            50%      { transform: translate(-30px, 60px) scale(0.95); }
+            75%      { transform: translate(40px, 30px) scale(1.05); }
+        }
+
+        /* ========== 头部 ========== */
+        header {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+
+        header h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* ========== 统计栏 ========== */
+        .stats {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding: 0 20px 40px;
+        }
+
+        .stats .stat-item {
+            text-align: center;
+        }
+
+        .stats .stat-num {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stats .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ========== 视频网格 ========== */
+        .video-grid {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+            gap: 28px;
+            padding: 0 40px 60px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ========== 视频卡片 ========== */
+        .video-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+            cursor: pointer;
+        }
+
+        .video-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 40px rgba(233, 69, 96, 0.15), var(--shadow);
+            background: var(--bg-card-hover);
+        }
+
+        .video-card .thumbnail-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .video-card .thumbnail-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* 播放按钮覆盖层 */
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-card:hover .play-overlay {
+            opacity: 1;
+        }
+
+        .play-btn {
+            width: 64px;
+            height: 64px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px var(--accent-glow);
+            transition: transform 0.2s ease;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .play-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+            margin-left: 3px;
+        }
+
+        /* 视频信息 */
+        .card-info {
+            padding: 18px 20px 22px;
+        }
+
+        .card-info h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .card-meta {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .card-meta span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .card-meta .dot {
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+        }
+
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: rgba(233, 69, 96, 0.15);
+            color: var(--accent);
+            border: 1px solid rgba(233, 69, 96, 0.25);
+        }
+
+        /* ========== 灯箱 ========== */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.92);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .lightbox.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .lightbox-content {
+            width: 90vw;
+            max-width: 1100px;
+            aspect-ratio: 16 / 9;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .lightbox.active .lightbox-content {
+            transform: scale(1);
+        }
+
+        .lightbox-content video {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius);
+            outline: none;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .lightbox-close {
+            position: absolute;
+            top: 24px;
+            right: 28px;
+            width: 44px;
+            height: 44px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s ease;
+        }
+
+        .lightbox-close:hover {
+            background: var(--accent);
+        }
+
+        /* ========== 页脚 ========== */
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 30px 20px 40px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 768px) {
+            header { padding: 40px 16px 24px; }
+            .video-grid {
+                padding: 0 16px 40px;
+                gap: 20px;
+            }
+            .stats { gap: 24px; }
+            .card-info { padding: 14px 16px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景动画 -->
+    <div class="bg-animation">
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+
+    <!-- 头部 -->
+    <header>
+        <h1>🎬 我的视频作品集</h1>
+        <p>记录旅途中的风景与生活里的点滴感动</p>
+    </header>
+
+    <!-- 统计 -->
+    <div class="stats">
+        <div class="stat-item">
+            <div class="stat-num" id="videoCount">0</div>
+            <div class="stat-label">视频总数</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-num">6</div>
+            <div class="stat-label">精选作品</div>
+        </div>
+    </div>
+
+    <!-- 视频网格 -->
+    <div class="video-grid" id="videoGrid"></div>
+
+    <!-- 灯箱 -->
+    <div class="lightbox" id="lightbox">
+        <button class="lightbox-close" id="lightboxClose">&times;</button>
+        <div class="lightbox-content">
+            <video id="lightboxVideo" controls autoplay></video>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer>
+        <p>用镜头记录世界 &nbsp;|&nbsp; Made with ❤️ &nbsp;|&nbsp; <a href="https://github.com" target="_blank">GitHub</a></p>
+    </footer>
+
+    <script>
+        // ========== 视频数据 ==========
+        const videos = [
+            {
+                src: "videos/美丽中国.mp4",
+                title: "美丽中国",
+                tag: "风光旅行",
+                size: "330 MB"
+            },
+            {
+                src: "videos/五色吉林.mp4",
+                title: "五色吉林",
+                tag: "自然风光",
+                size: "185 MB"
+            },
+            {
+                src: "videos/烟台.mp4",
+                title: "烟台",
+                tag: "城市记忆",
+                size: "175 MB"
+            },
+            {
+                src: "videos/Vlog开头.mp4",
+                title: "Vlog 开场",
+                tag: "Vlog",
+                size: "45 MB"
+            },
+            {
+                src: "videos/麦里浩径.mp4",
+                title: "麦里浩径",
+                tag: "徒步探险",
+                size: "16 MB"
+            },
+            {
+                src: "videos/跑步视频.mp4",
+                title: "跑步视频",
+                tag: "运动生活",
+                size: "30 MB"
+            }
+        ];
+
+        // ========== 渲染卡片 ==========
+        const grid = document.getElementById("videoGrid");
+
+        videos.forEach((v, i) => {
+            const card = document.createElement("div");
+            card.className = "video-card";
+            card.innerHTML = `
+                <div class="thumbnail-wrapper">
+                    <video src="${v.src}" muted preload="metadata"
+                           poster="" loading="lazy"></video>
+                    <div class="play-overlay">
+                        <div class="play-btn">
+                            <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3>${v.title}</h3>
+                    <div class="card-meta">
+                        <span class="tag">${v.tag}</span>
+                        <div class="dot"></div>
+                        <span>${v.size}</span>
+                    </div>
+                </div>
+            `;
+
+            // 点击打开灯箱
+            card.addEventListener("click", () => openLightbox(i));
+            grid.appendChild(card);
+
+            // 缩略图视频：鼠标悬停预览
+            const vidEl = card.querySelector("video");
+            card.addEventListener("mouseenter", () => {
+                vidEl.play().catch(() => {});
+            });
+            card.addEventListener("mouseleave", () => {
+                vidEl.pause();
+                vidEl.currentTime = 0;
+            });
+        });
+
+        // ========== 灯箱逻辑 ==========
+        const lightbox = document.getElementById("lightbox");
+        const lightboxVideo = document.getElementById("lightboxVideo");
+        const lightboxClose = document.getElementById("lightboxClose");
+
+        function openLightbox(index) {
+            lightboxVideo.src = videos[index].src;
+            lightbox.classList.add("active");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove("active");
+            lightboxVideo.pause();
+            lightboxVideo.removeAttribute("src");
+            document.body.style.overflow = "";
+        }
+
+        lightboxClose.addEventListener("click", closeLightbox);
+        lightbox.addEventListener("click", (e) => {
+            if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeLightbox();
+        });
+
+        // ========== 数字动画 ==========
+        document.getElementById("videoCount").textContent = videos.length;
+    </script>
+</body>
+</html>
